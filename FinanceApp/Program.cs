@@ -1,4 +1,5 @@
 ﻿using FinanceApp.Controllers;
+using FinanceApp.Data;
 using FinanceApp.Models;
 using FinanceApp.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -63,6 +64,7 @@ builder.Services.AddAuthentication()
 });
 
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<CategoryService>();
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddEndpointsApiExplorer();
@@ -79,34 +81,12 @@ using (var scope = app.Services.CreateScope())
     var services = scope.ServiceProvider;
     var userManager = services.GetRequiredService<UserManager<User>>();
     var context = services.GetRequiredService<ApplicationDbContext>();
+    var categoryService = services.GetRequiredService<CategoryService>();
 
     context.Database.Migrate();
 
-    var defaultUser = await userManager.FindByNameAsync("admin");
-    if (defaultUser == null)
-    {
-        defaultUser = new User
-        {
-            UserName = "admin",
-            Email = "admin@financeapp.com",
-            DisplayName = "Administrator",
-            Currency = "BGN",
-            EmailConfirmed = true
-        };
-
-        await userManager.CreateAsync(defaultUser, "Admin123");
-    }
-
-    if (!context.Categories.Any())
-    {
-        context.Categories.AddRange(
-            new Category { Name = "Заплата", IsIncome = true, UserId = defaultUser.Id },
-            new Category { Name = "Бонус", IsIncome = true, UserId = defaultUser.Id },
-            new Category { Name = "Храна", IsIncome = false, UserId = defaultUser.Id },
-            new Category { Name = "Транспорт", IsIncome = false, UserId = defaultUser.Id }
-        );
-        await context.SaveChangesAsync();
-    }
+    // Seed users and their default categories
+    await UserDbSeeder.SeedUsersAsync(userManager, context, categoryService);
 }
 
 if (app.Environment.IsDevelopment())

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using FinanceApp.Models;
 using FinanceApp.Auth;
+using FinanceApp.Services;
 
 namespace FinanceApp.Controllers
 {
@@ -12,11 +13,15 @@ namespace FinanceApp.Controllers
     {
         private readonly UserManager<User> _userManager;
         private readonly SignInManager<User> _signInManager;
+        private readonly ApplicationDbContext _context;
+        private readonly CategoryService _categoryService;
 
-        public WebAuthController(UserManager<User> userManager, SignInManager<User> signInManager)
+        public WebAuthController(UserManager<User> userManager, SignInManager<User> signInManager, ApplicationDbContext context, CategoryService categoryService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _context = context;
+            _categoryService = categoryService;
         }
 
         [HttpGet("/login")]
@@ -84,6 +89,9 @@ namespace FinanceApp.Controllers
                 ViewBag.Error = string.Join(", ", result.Errors.Select(e => e.Description));
                 return View();
             }
+
+            // Create default categories for new user
+            await _categoryService.CreateDefaultCategoriesAsync(user.Id);
 
             await _signInManager.SignInAsync(user, isPersistent: true);
 

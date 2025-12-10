@@ -1,15 +1,20 @@
+using FinanceApp.Controllers;
 using FinanceApp.Models;
+using FinanceApp.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Data
 {
     public static class UserDbSeeder
     {
-        public static async Task SeedUsersAsync(UserManager<User> userManager)
+        public static async Task SeedUsersAsync(UserManager<User> userManager, ApplicationDbContext context, CategoryService categoryService)
         {
-            if (await userManager.FindByNameAsync("admin") == null)
+            // Seed admin user
+            var admin = await userManager.FindByNameAsync("admin");
+            if (admin == null)
             {
-                var admin = new User
+                admin = new User
                 {
                     UserName = "admin",
                     Email = "admin@financeapp.com",
@@ -19,11 +24,19 @@ namespace FinanceApp.Data
                 };
 
                 await userManager.CreateAsync(admin, "Admin123");
+                await categoryService.CreateDefaultCategoriesAsync(admin.Id);
+            }
+            else
+            {
+                // Ensure admin has categories
+                await categoryService.EnsureUserHasCategoriesAsync(admin.Id);
             }
 
-            if (await userManager.FindByNameAsync("testuser") == null)
+            // Seed test user
+            var testUser = await userManager.FindByNameAsync("testuser");
+            if (testUser == null)
             {
-                var testUser = new User
+                testUser = new User
                 {
                     UserName = "testuser",
                     Email = "test@financeapp.com",
@@ -33,6 +46,12 @@ namespace FinanceApp.Data
                 };
 
                 await userManager.CreateAsync(testUser, "Test123");
+                await categoryService.CreateDefaultCategoriesAsync(testUser.Id);
+            }
+            else
+            {
+                // Ensure test user has categories
+                await categoryService.EnsureUserHasCategoriesAsync(testUser.Id);
             }
         }
     }
