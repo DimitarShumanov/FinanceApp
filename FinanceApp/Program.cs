@@ -1,9 +1,7 @@
 ﻿using FinanceApp.Controllers;
-using FinanceApp.Data;
 using FinanceApp.Models;
 using FinanceApp.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -27,7 +25,6 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// Configure cookie settings for Identity
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/login";
@@ -44,7 +41,6 @@ builder.Services.ConfigureApplicationCookie(options =>
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
 
-// Add JWT authentication in addition to Identity's cookie authentication
 builder.Services.AddAuthentication()
 .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
 {
@@ -107,8 +103,7 @@ using (var scope = app.Services.CreateScope())
             new Category { Name = "Заплата", IsIncome = true, UserId = defaultUser.Id },
             new Category { Name = "Бонус", IsIncome = true, UserId = defaultUser.Id },
             new Category { Name = "Храна", IsIncome = false, UserId = defaultUser.Id },
-            new Category { Name = "Транспорт", IsIncome = false, UserId = defaultUser.Id },
-            new Category { Name = "Махане", IsIncome = false, UserId = defaultUser.Id }
+            new Category { Name = "Транспорт", IsIncome = false, UserId = defaultUser.Id }
         );
         await context.SaveChangesAsync();
     }
