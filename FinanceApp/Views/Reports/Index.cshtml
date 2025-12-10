@@ -1,0 +1,217 @@
+@model FinanceApp.ViewModels.ReportsViewModel
+
+@{
+    ViewData["Title"] = "Reports & Statistics";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>&#128202; Reports & Statistics</h2>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" action="/Reports" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Year</label>
+                    <select name="year" class="form-select" onchange="this.form.submit()">
+                        @foreach (var year in Model.AvailableYears)
+                        {
+                            <option value="@year" selected="@(year == Model.SelectedYear)">@year</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Month (Optional)</label>
+                    <select name="month" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Year</option>
+                        <option value="1" selected="@(Model.SelectedMonth == 1)">January</option>
+                        <option value="2" selected="@(Model.SelectedMonth == 2)">February</option>
+                        <option value="3" selected="@(Model.SelectedMonth == 3)">March</option>
+                        <option value="4" selected="@(Model.SelectedMonth == 4)">April</option>
+                        <option value="5" selected="@(Model.SelectedMonth == 5)">May</option>
+                        <option value="6" selected="@(Model.SelectedMonth == 6)">June</option>
+                        <option value="7" selected="@(Model.SelectedMonth == 7)">July</option>
+                        <option value="8" selected="@(Model.SelectedMonth == 8)">August</option>
+                        <option value="9" selected="@(Model.SelectedMonth == 9)">September</option>
+                        <option value="10" selected="@(Model.SelectedMonth == 10)">October</option>
+                        <option value="11" selected="@(Model.SelectedMonth == 11)">November</option>
+                        <option value="12" selected="@(Model.SelectedMonth == 12)">December</option>
+                    </select>
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div>
+                        <div class="badge bg-primary fs-6">@Model.PeriodType Report</div>
+                        <div class="text-muted mt-1">Showing data for: <strong>@Model.PeriodName</strong></div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-success h-100">
+                <div class="card-body text-center">
+                    <div class="text-success mb-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
+                        </svg>
+                    </div>
+                    <h6 class="text-success">Total Income</h6>
+                    <h3 class="mb-1">@Model.TotalIncome.ToString("C")</h3>
+                    <small class="text-muted">@Model.IncomeCount transactions</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-danger h-100">
+                <div class="card-body text-center">
+                    <div class="text-danger mb-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM4.5 7.5a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7z"/>
+                        </svg>
+                    </div>
+                    <h6 class="text-danger">Total Expenses</h6>
+                    <h3 class="mb-1">@Model.TotalExpenses.ToString("C")</h3>
+                    <small class="text-muted">@Model.ExpenseCount transactions</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-primary h-100">
+                <div class="card-body text-center">
+                    <div class="text-primary mb-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1H1zm7 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+                            <path d="M0 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V5zm3 0a2 2 0 0 1-2 2v4a2 2 0 0 1 2 2h10a2 2 0 0 1 2-2V7a2 2 0 0 1-2-2H3z"/>
+                        </svg>
+                    </div>
+                    <h6 class="text-primary">Balance</h6>
+                    <h3 class="mb-1 @(Model.Balance >= 0 ? "text-success" : "text-danger")">@Model.Balance.ToString("C")</h3>
+                    <small class="text-muted">@(Model.Balance >= 0 ? "Positive" : "Negative")</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-info h-100">
+                <div class="card-body text-center">
+                    <div class="text-info mb-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                            <path d="M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286zm1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94z"/>
+                        </svg>
+                    </div>
+                    <h6 class="text-info">Savings Rate</h6>
+                    <h3 class="mb-1">@Model.SavingsRate.ToString("0.0")%</h3>
+                    <small class="text-muted">of income</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.ExpensesByCategory.Any())
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Expense Breakdown by Category</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Transactions</th>
+                                <th>Percentage</th>
+                                <th style="width: 40%;">Distribution</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ExpensesByCategory)
+                            {
+                                <tr>
+                                    <td><strong>@item.Category</strong></td>
+                                    <td>@item.Amount.ToString("C")</td>
+                                    <td>@item.Count</td>
+                                    <td>@item.Percentage.ToString("0.0")%</td>
+                                    <td>
+                                        <div class="progress" style="height: 25px;">
+                                            <div class="progress-bar bg-danger" role="progressbar" style="width: @item.Percentage%" aria-valuenow="@item.Percentage" aria-valuemin="0" aria-valuemax="100">
+                                                @item.Percentage.ToString("0.0")%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Transactions for @Model.PeriodName</h5>
+        </div>
+        <div class="card-body">
+            @if (Model.Transactions.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var transaction in Model.Transactions.Take(20))
+                            {
+                                <tr>
+                                    <td>@transaction.Date.ToString("d.M.yyyy")</td>
+                                    <td><span class="badge bg-secondary">@transaction.Category.Name</span></td>
+                                    <td>
+                                        <span class="badge @(transaction.Category.IsIncome ? "bg-success" : "bg-danger")">
+                                            @(transaction.Category.IsIncome ? "Income" : "Expense")
+                                        </span>
+                                    </td>
+                                    <td class="@(transaction.Category.IsIncome ? "text-success" : "text-danger") fw-bold">
+                                        @(transaction.Category.IsIncome ? "+" : "-")@transaction.Amount.ToString("C")
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(transaction.Description))
+                                        {
+                                            <span>@transaction.Description</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted fst-italic">No description</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.Transactions.Count > 20)
+                {
+                    <div class="text-center mt-3">
+                        <p class="text-muted">Showing 20 of @Model.Transactions.Count transactions. <a href="/Transaction">View all transactions</a></p>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <p>No transactions for this period</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

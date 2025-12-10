@@ -60,7 +60,7 @@ namespace FinanceApp.Controllers
             var token = _jwtService.CreateToken(user, roles);
 
             var jwtSection = HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetSection("Jwt");
-            var expireMinutes = int.Parse(jwtSection["ExpireMinutes"] ?? "60");
+            var expireMinutes = int.Parse(jwtSection["ExpiresInMinutes"] ?? "60");
 
             return Ok(new AuthResponse
             {
@@ -95,7 +95,7 @@ namespace FinanceApp.Controllers
 
             // може да върне грешка ако не е намерен
             var jwtSection = HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetSection("Jwt");
-            var expireMinutes = int.Parse(jwtSection["ExpireMinutes"] ?? "60");
+            var expireMinutes = int.Parse(jwtSection["ExpiresInMinutes"] ?? "60");
 
             return Ok(new AuthResponse
             {

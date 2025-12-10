@@ -1,5 +1,7 @@
 ﻿@{
     ViewData["Title"] = "Dashboard";
+    var categories = ViewBag.Categories as List<FinanceApp.Models.Category> ?? new List<FinanceApp.Models.Category>();
+    var transactions = ViewBag.Transactions as List<FinanceApp.Models.Transaction> ?? new List<FinanceApp.Models.Transaction>();
 }
 
 <div class="container py-4">
@@ -27,30 +29,29 @@
                     </tr>
                 </thead>
                 <tbody id="transactionTable">
-                    <!-- Dynamically filled later -->
-                    <tr>
-                        <td><span class="badge bg-success">Income</span></td>
-                        <td>Salary</td>
-                        <td>2025-01-02</td>
-                        <td>$3000</td>
-                        <td>Monthly paycheck</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editTransactionModal">Edit</button>
-                            <button class="btn btn-sm btn-danger">Delete</button>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <td><span class="badge bg-danger">Expense</span></td>
-                        <td>Food</td>
-                        <td>2025-01-04</td>
-                        <td>$26</td>
-                        <td>Lunch</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editTransactionModal">Edit</button>
-                            <button class="btn btn-sm btn-danger">Delete</button>
-                        </td>
-                    </tr>
+                    @if (transactions.Any())
+                    {
+                        @foreach (var transaction in transactions)
+                        {
+                            <tr>
+                                <td><span class="badge @(transaction.Category.IsIncome ? "bg-success" : "bg-danger")">@(transaction.Category.IsIncome ? "Income" : "Expense")</span></td>
+                                <td>@transaction.Category.Name</td>
+                                <td>@transaction.Date.ToString("d.M.yyyy")</td>
+                                <td>@transaction.Amount.ToString("C")</td>
+                                <td>@transaction.Description</td>
+                                <td class="text-end">
+                                    <a href="/Transaction/Edit/@transaction.Id" class="btn btn-sm btn-warning">Edit</a>
+                                    <a href="/Transaction/Delete/@transaction.Id" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this transaction?')">Delete</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">No transactions yet. Add one to get started!</td>
+                        </tr>
+                    }
                 </tbody>
             </table>
         </div>
@@ -70,24 +71,31 @@
                 <thead>
                     <tr>
                         <th>Category Name</th>
+                        <th>Type</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="categoryTable">
-                    <tr>
-                        <td>Transportation</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editCategoryModal">Edit</button>
-                            <button class="btn btn-sm btn-danger">Delete</button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Food</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editCategoryModal">Edit</button>
-                            <button class="btn btn-sm btn-danger">Delete</button>
-                        </td>
-                    </tr>
+                    @if (categories.Any())
+                    {
+                        @foreach (var category in categories)
+                        {
+                            <tr>
+                                <td>@category.Name</td>
+                                <td><span class="badge @(category.IsIncome ? "bg-success" : "bg-danger")">@(category.IsIncome ? "Income" : "Expense")</span></td>
+                                <td class="text-end">
+                                    <a href="/Category/Edit/@category.Id" class="btn btn-sm btn-warning">Edit</a>
+                                    <a href="/Category/Delete/@category.Id" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this category?')">Delete</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">No categories yet. Add one to get started!</td>
+                        </tr>
+                    }
                 </tbody>
             </table>
         </div>
@@ -98,7 +106,8 @@
 <div class="modal fade" id="addTransactionModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="addTransactionForm">
+            <form method="post" action="/Transaction/Create">
+                @Html.AntiForgeryToken()
                 <div class="modal-header">
                     <h5 class="modal-title">Add Transaction</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -106,89 +115,34 @@
 
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Type</label>
-                        <select class="form-select" required>
-                            <option value="Income">Income</option>
-                            <option value="Expense">Expense</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
                         <label class="form-label">Category</label>
-                        <select class="form-select" id="categoryDropdown" required>
-                            <option>Salary</option>
-                            <option>Food</option>
-                            <option>Transportation</option>
+                        <select class="form-select" name="CategoryId" required>
+                            <option value="">-- Select Category --</option>
+                            @foreach (var category in categories)
+                            {
+                                <option value="@category.Id">@category.Name (@(category.IsIncome ? "Income" : "Expense"))</option>
+                            }
                         </select>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Date</label>
-                        <input type="date" class="form-control" required />
+                        <input type="date" name="Date" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Amount</label>
-                        <input type="number" class="form-control" step="0.01" required />
+                        <input type="number" name="Amount" class="form-control" step="0.01" min="0.01" required />
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Description</label>
-                        <textarea class="form-control"></textarea>
+                        <textarea name="Description" class="form-control" rows="3"></textarea>
                     </div>
                 </div>
 
                 <div class="modal-footer">
-                    <button class="btn btn-primary">Add</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Edit Transaction Modal -->
-<div class="modal fade" id="editTransactionModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form id="editTransactionForm">
-                <div class="modal-header">
-                    <h5 class="modal-title">Edit Transaction</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-
-                <div class="modal-body">
-                    <!-- Same fields as Add, prefilled later -->
-                    <div class="mb-3">
-                        <label class="form-label">Type</label>
-                        <select class="form-select">
-                            <option value="Income">Income</option>
-                            <option value="Expense">Expense</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Category</label>
-                        <select class="form-select" id="categoryDropdownEdit"></select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Date</label>
-                        <input type="date" class="form-control" />
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Amount</label>
-                        <input type="number" step="0.01" class="form-control" />
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Description</label>
-                        <textarea class="form-control"></textarea>
-                    </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button class="btn btn-warning">Save Changes</button>
+                    <button type="submit" class="btn btn-primary">Add</button>
                 </div>
             </form>
         </div>
@@ -199,7 +153,8 @@
 <div class="modal fade" id="addCategoryModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="addCategoryForm">
+            <form method="post" action="/Category/Create">
+                @Html.AntiForgeryToken()
                 <div class="modal-header">
                     <h5 class="modal-title">Add Category</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -208,37 +163,20 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Category Name</label>
-                        <input type="text" class="form-control" required />
+                        <input type="text" name="Name" class="form-control" required />
                     </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button class="btn btn-secondary">Add</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Edit Category Modal -->
-<div class="modal fade" id="editCategoryModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form id="editCategoryForm">
-                <div class="modal-header">
-                    <h5 class="modal-title">Edit Category</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-
-                <div class="modal-body">
+                    
                     <div class="mb-3">
-                        <label class="form-label">Category Name</label>
-                        <input type="text" class="form-control" />
+                        <label class="form-label">Category Type</label>
+                        <select name="IsIncome" class="form-select" required>
+                            <option value="false">Expense</option>
+                            <option value="true">Income</option>
+                        </select>
                     </div>
                 </div>
 
                 <div class="modal-footer">
-                    <button class="btn btn-warning">Save Changes</button>
+                    <button type="submit" class="btn btn-secondary">Add</button>
                 </div>
             </form>
         </div>

@@ -1,0 +1,63 @@
+@model FinanceApp.DTOs.TransactionDto
+
+@{
+    ViewData["Title"] = "Add Transaction";
+    var categories = ViewBag.Categories as List<FinanceApp.Models.Category> ?? new List<FinanceApp.Models.Category>();
+}
+
+<div class="container py-4">
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h4 class="mb-0">? Add New Transaction</h4>
+        </div>
+        <div class="card-body">
+            <form method="post" asp-action="Create" asp-controller="Transaction">
+                @Html.AntiForgeryToken()
+                
+                <div class="mb-3">
+                    <label asp-for="CategoryId" class="form-label">Category <span class="text-danger">*</span></label>
+                    <select asp-for="CategoryId" class="form-select" required>
+                        <option value="">-- Select Category --</option>
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.Id">@category.Name (@(category.IsIncome ? "Income" : "Expense"))</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Date" class="form-label">Date <span class="text-danger">*</span></label>
+                    <input asp-for="Date" type="date" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                    <span asp-validation-for="Date" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Amount" class="form-label">Amount <span class="text-danger">*</span></label>
+                    <input asp-for="Amount" type="number" class="form-control" step="0.01" min="0.01" placeholder="0.00" required />
+                    <span asp-validation-for="Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">Description</label>
+                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Optional: Add a description for this transaction"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                    <div class="form-text">This field is optional</div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Add Transaction
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

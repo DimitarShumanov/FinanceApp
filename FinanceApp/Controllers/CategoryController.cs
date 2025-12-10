@@ -2,9 +2,12 @@
 using FinanceApp.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace FinanceApp.Controllers
 {
+    [Authorize]
     public class CategoryController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -16,7 +19,12 @@ namespace FinanceApp.Controllers
 
         public async Task<ActionResult> Index()
         {
-            var categories = await _context.Categories.ToListAsync();
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var categories = await _context.Categories
+                .Where(c => c.UserId == userId)
+                .OrderBy(c => c.Name)
+                .ToListAsync();
+            
             return View(categories);
         }
 
@@ -26,16 +34,19 @@ namespace FinanceApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult<Category>> Create(CategoryDto categoryDto)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
                 return View(categoryDto);
 
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            
             var category = new Category
             {
                 Name = categoryDto.Name,
                 IsIncome = categoryDto.IsIncome,
-                UserId = User.Identity.Name
+                UserId = userId
             };
 
             _context.Categories.Add(category);
@@ -44,9 +55,13 @@ namespace FinanceApp.Controllers
             return RedirectToAction("Index");
         }
 
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var category = await _context.Categories.FindAsync(id);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+            
             if (category == null)
                 return NotFound();
 
@@ -56,13 +71,24 @@ namespace FinanceApp.Controllers
                 IsIncome = category.IsIncome
             };
 
+            ViewBag.CategoryId = id;
             return View(dto);
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, CategoryDto categoryDto)
         {
-            var category = await _context.Categories.FindAsync(id);
+            if (!ModelState.IsValid)
+            {
+                ViewBag.CategoryId = id;
+                return View(categoryDto);
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+            
             if (category == null)
                 return NotFound();
 
@@ -70,18 +96,34 @@ namespace FinanceApp.Controllers
             category.IsIncome = categoryDto.IsIncome;
 
             await _context.SaveChangesAsync();
+            
             return RedirectToAction("Index");
         }
 
+        [HttpGet]
         public async Task<IActionResult> Delete(int id)
         {
-            var category = await _context.Categories.FindAsync(id);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+            
             if (category == null)
                 return NotFound();
+
+            var hasTransactions = await _context.Transactions
+                .AnyAsync(t => t.CategoryId == id);
+
+            if (hasTransactions)
+            {
+                TempData["Error"] = $"Cannot delete category '{category.Name}' because it has associated transactions.";
+                return RedirectToAction("Index");
+            }
 
             _context.Categories.Remove(category);
             await _context.SaveChangesAsync();
 
+            TempData["Success"] = $"Category '{category.Name}' has been deleted successfully.";
+            
             return RedirectToAction("Index");
         }
     }
