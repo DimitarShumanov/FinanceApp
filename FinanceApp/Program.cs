@@ -1,7 +1,9 @@
-using FinanceApp.Controllers;
+﻿using FinanceApp.Controllers;
+using FinanceApp.Data;
 using FinanceApp.Models;
 using FinanceApp.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -25,16 +27,26 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
+// Configure cookie settings for Identity
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/login";
+    options.LogoutPath = "/logout";
+    options.AccessDeniedPath = "/access-denied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(1);
+    options.SlidingExpiration = true;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
+
 // JWT configuration
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
+// Add JWT authentication in addition to Identity's cookie authentication
+builder.Services.AddAuthentication()
+.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
 {
     options.RequireHttpsMetadata = false;
     options.SaveToken = true;
@@ -64,6 +76,43 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
+// Seed database
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var userManager = services.GetRequiredService<UserManager<User>>();
+    var context = services.GetRequiredService<ApplicationDbContext>();
+
+    context.Database.Migrate();
+
+    var defaultUser = await userManager.FindByNameAsync("admin");
+    if (defaultUser == null)
+    {
+        defaultUser = new User
+        {
+            UserName = "admin",
+            Email = "admin@financeapp.com",
+            DisplayName = "Administrator",
+            Currency = "BGN",
+            EmailConfirmed = true
+        };
+
+        await userManager.CreateAsync(defaultUser, "Admin123");
+    }
+
+    if (!context.Categories.Any())
+    {
+        context.Categories.AddRange(
+            new Category { Name = "Заплата", IsIncome = true, UserId = defaultUser.Id },
+            new Category { Name = "Бонус", IsIncome = true, UserId = defaultUser.Id },
+            new Category { Name = "Храна", IsIncome = false, UserId = defaultUser.Id },
+            new Category { Name = "Транспорт", IsIncome = false, UserId = defaultUser.Id },
+            new Category { Name = "Махане", IsIncome = false, UserId = defaultUser.Id }
+        );
+        await context.SaveChangesAsync();
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
